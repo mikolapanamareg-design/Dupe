@@ -1,0 +1,42 @@
+import net.fabricmc.api.ModInitializer;
+import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+import net.minecraft.item.ItemStack;
+import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.text.Text;
+import net.minecraft.util.Hand;
+import static net.minecraft.server.command.CommandManager.*;
+
+public class DupeMod implements ModInitializer {
+
+    @Override
+    public void onInitialize() {
+        // Регистрация команды .dupe
+        CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> {
+            dispatcher.register(literal("dupe")
+                .executes(context -> {
+                    ServerPlayerEntity player = context.getSource().getPlayer();
+                    
+                    if (player != null) {
+                        // Получаем предмет в левой руке (Off-hand)
+                        ItemStack itemInOffHand = player.getStackInHand(Hand.OFF_HAND);
+
+                        if (itemInOffHand.isEmpty()) {
+                            player.sendMessage(Text.literal("§cЛевая рука пуста!"), false);
+                            return 0;
+                        }
+
+                        // Создаем копию предмета
+                        ItemStack duplicatedItem = itemInOffHand.copy();
+                        
+                        // Пытаемся положить в инвентарь или выкинуть рядом, если инвентарь полон
+                        if (!player.getInventory().insertStack(duplicatedItem)) {
+                            player.dropItem(duplicatedItem, false);
+                        }
+
+                        player.sendMessage(Text.literal("§aПредмет успешно размножен!"), false);
+                    }
+                    return 1;
+                }));
+        });
+    }
+}
